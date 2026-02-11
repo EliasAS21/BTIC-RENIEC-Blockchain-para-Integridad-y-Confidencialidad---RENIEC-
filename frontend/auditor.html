@@ -1,0 +1,321 @@
+<!-- auditor.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Auditor - BTIC-RENIEC</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-shield-alt"></i>
+            <span>BTIC-RENIEC - Auditoría</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName"></span>
+            <button onclick="logout()" class="btn-logout">
+                <i class="fas fa-sign-out-alt"></i>
+                Salir
+            </button>
+        </div>
+    </nav>
+    
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <ul class="menu">
+                <li class="menu-item active" data-section="estadisticas">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Estadísticas</span>
+                </li>
+                <li class="menu-item" data-section="transacciones">
+                    <i class="fas fa-list"></i>
+                    <span>Transacciones</span>
+                </li>
+                <li class="menu-item" data-section="blockchain">
+                    <i class="fas fa-cubes"></i>
+                    <span>Blockchain</span>
+                </li>
+            </ul>
+        </aside>
+        
+        <main class="main-content">
+            <section id="estadisticas" class="content-section active">
+                <h2>Estadísticas Globales</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalTransacciones">0</h3>
+                            <p>Total Transacciones</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card success">
+                        <div class="stat-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalAprobadas">0</h3>
+                            <p>Aprobadas</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card warning">
+                        <div class="stat-icon">
+                            <i class="fas fa-times-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalRechazadas">0</h3>
+                            <p>Rechazadas</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card alert">
+                        <div class="stat-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalSospechosas">0</h3>
+                            <p>Sospechosas</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3>Accesos por Entidad</h3>
+                    <canvas id="chartEntidades"></canvas>
+                </div>
+            </section>
+            
+            <section id="transacciones" class="content-section">
+                <h2>Registro de Transacciones</h2>
+                
+                <div class="filtros-container">
+                    <input type="date" id="filtroFechaDesde" placeholder="Fecha desde">
+                    <input type="date" id="filtroFechaHasta" placeholder="Fecha hasta">
+                    
+                    <select id="filtroEstado">
+                        <option value="">Todos los estados</option>
+                        <option value="aprobado">Aprobado</option>
+                        <option value="rechazado">Rechazado</option>
+                    </select>
+                    
+                    <select id="filtroSospechoso">
+                        <option value="">Todos</option>
+                        <option value="true">Solo sospechosos</option>
+                        <option value="false">No sospechosos</option>
+                    </select>
+                    
+                    <button onclick="aplicarFiltros()" class="btn-secondary">
+                        <i class="fas fa-filter"></i>
+                        Filtrar
+                    </button>
+                    
+                    <button onclick="exportarReporte()" class="btn-secondary">
+                        <i class="fas fa-download"></i>
+                        Exportar
+                    </button>
+                </div>
+                
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha/Hora</th>
+                                <th>DNI</th>
+                                <th>Ciudadano</th>
+                                <th>Entidad</th>
+                                <th>Tipo Dato</th>
+                                <th>Finalidad</th>
+                                <th>Estado</th>
+                                <th>Hash</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaccionesTable"></tbody>
+                    </table>
+                </div>
+            </section>
+            
+            <section id="blockchain" class="content-section">
+                <h2>Verificación de Blockchain</h2>
+                <div class="blockchain-status">
+                    <button onclick="verificarBlockchain()" class="btn-primary">
+                        <i class="fas fa-check-circle"></i>
+                        Verificar Integridad
+                    </button>
+                    
+                    <div id="blockchainStatus" class="status-result"></div>
+                </div>
+                
+                <div class="blockchain-container">
+                    <h3>Cadena de Bloques</h3>
+                    <div id="blockchainViewer"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/blockchain.js"></script>
+    <script>
+        async function cargarEstadisticas() {
+            try {
+                const stats = await apiRequest('/api/auditor/estadisticas');
+                
+                document.getElementById('totalTransacciones').textContent = stats.total_transacciones;
+                document.getElementById('totalAprobadas').textContent = stats.aprobadas;
+                document.getElementById('totalRechazadas').textContent = stats.rechazadas;
+                document.getElementById('totalSospechosas').textContent = stats.sospechosas;
+                
+                renderChartEntidades(stats.accesos_por_entidad);
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+            }
+        }
+        
+        async function cargarTransacciones(filtros = {}) {
+            try {
+                const params = new URLSearchParams(filtros);
+                const transacciones = await apiRequest(`/api/auditor/transacciones?${params}`);
+                const tbody = document.getElementById('transaccionesTable');
+                
+                tbody.innerHTML = transacciones.map(t => `
+                    <tr class="${t.sospechoso ? 'suspicious-row' : ''}">
+                        <td>${formatDate(t.fecha_hora)}</td>
+                        <td>${t.ciudadano_dni}</td>
+                        <td>${t.ciudadano_nombre}</td>
+                        <td>${t.entidad}</td>
+                        <td>${t.tipo_dato}</td>
+                        <td>${t.finalidad}</td>
+                        <td>
+                            <span class="badge badge-${t.estado}">${t.estado}</span>
+                            ${t.sospechoso ? '<span class="badge badge-alert">Sospechoso</span>' : ''}
+                        </td>
+                        <td class="hash-cell" title="${t.hash}">${t.hash.substring(0, 8)}...</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error cargando transacciones:', error);
+            }
+        }
+        
+        function aplicarFiltros() {
+            const filtros = {};
+            
+            const fechaDesde = document.getElementById('filtroFechaDesde').value;
+            if (fechaDesde) filtros.fecha_desde = fechaDesde;
+            
+            const fechaHasta = document.getElementById('filtroFechaHasta').value;
+            if (fechaHasta) filtros.fecha_hasta = fechaHasta;
+            
+            const estado = document.getElementById('filtroEstado').value;
+            if (estado) filtros.estado = estado;
+            
+            const sospechoso = document.getElementById('filtroSospechoso').value;
+            if (sospechoso) filtros.sospechoso = sospechoso;
+            
+            cargarTransacciones(filtros);
+        }
+        
+        async function exportarReporte() {
+            try {
+                const transacciones = await apiRequest('/api/auditor/transacciones');
+                
+                let csv = 'Fecha,DNI,Ciudadano,Entidad,Tipo Dato,Finalidad,Estado,Sospechoso,Hash\n';
+                transacciones.forEach(t => {
+                    csv += `"${formatDate(t.fecha_hora)}","${t.ciudadano_dni}","${t.ciudadano_nombre}","${t.entidad}","${t.tipo_dato}","${t.finalidad}","${t.estado}","${t.sospechoso ? 'Sí' : 'No'}","${t.hash}"\n`;
+                });
+                
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `reporte_auditoria_${new Date().toISOString().split('T')[0]}.csv`;
+                a.click();
+            } catch (error) {
+                console.error('Error exportando reporte:', error);
+            }
+        }
+        
+        async function verificarBlockchain() {
+            try {
+                const resultado = await apiRequest('/api/auditor/verificar-blockchain');
+                const statusDiv = document.getElementById('blockchainStatus');
+                
+                if (resultado.valido) {
+                    statusDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i>
+                            <strong>Blockchain Válido</strong>
+                            <p>La cadena de bloques es íntegra y no ha sido alterada.</p>
+                            <p>Total de bloques: ${resultado.total_bloques}</p>
+                        </div>
+                    `;
+                } else {
+                    statusDiv.innerHTML = `
+                        <div class="alert alert-error">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <strong>Blockchain Comprometido</strong>
+                            <p>Se detectaron inconsistencias en la cadena de bloques.</p>
+                        </div>
+                    `;
+                }
+                
+                cargarBlockchain();
+            } catch (error) {
+                console.error('Error verificando blockchain:', error);
+            }
+        }
+        
+        async function cargarBlockchain() {
+            try {
+                const cadena = await apiRequest('/api/blockchain/cadena');
+                renderBlockchain(cadena);
+            } catch (error) {
+                console.error('Error cargando blockchain:', error);
+            }
+        }
+        
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleString('es-PE', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+                document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+                
+                this.classList.add('active');
+                const section = this.dataset.section;
+                document.getElementById(section).classList.add('active');
+                
+                if (section === 'transacciones') cargarTransacciones();
+                if (section === 'blockchain') cargarBlockchain();
+            });
+        });
+        
+        const usuario = JSON.parse(localStorage.getItem('usuario'));
+        if (!usuario || usuario.rol !== 'auditor') {
+            window.location.href = 'index.html';
+        } else {
+            document.getElementById('userName').textContent = usuario.nombre;
+            cargarEstadisticas();
+        }
+    </script>
+</body>
+</html>

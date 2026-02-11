@@ -1,0 +1,301 @@
+<!-- entidad.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Entidad - BTIC-RENIEC</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-shield-alt"></i>
+            <span>BTIC-RENIEC</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName"></span>
+            <button onclick="logout()" class="btn-logout">
+                <i class="fas fa-sign-out-alt"></i>
+                Salir
+            </button>
+        </div>
+    </nav>
+    
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <ul class="menu">
+                <li class="menu-item" data-section="perfil">
+                    <i class="fas fa-user-circle"></i>
+                    <span>Mi Perfil</span>
+                </li>
+                <li class="menu-item active" data-section="solicitar">
+                    <i class="fas fa-file-alt"></i>
+                    <span>Solicitar Acceso</span>
+                </li>
+                <li class="menu-item" data-section="historial">
+                    <i class="fas fa-history"></i>
+                    <span>Historial</span>
+                </li>
+            </ul>
+        </aside>
+        
+        <main class="main-content">
+            <section id="perfil" class="content-section">
+                <h2>Perfil de la Entidad</h2>
+                <div class="card" style="display:flex; gap:1.25rem; align-items:center; padding:1.25rem;">
+                    <div style="width:96px; height:96px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; font-size:2.25rem; color:#1f2937;">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="margin-bottom:0.5rem;">
+                            <strong id="entidadNombre" style="font-size:1.25rem;"></strong>
+                        </div>
+                        <div class="grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem;">
+                            <div><small style="color:#6b7280;">Correo</small><div id="entidadEmail"></div></div>
+                            <div style="grid-column:1/-1;"><small style="color:#6b7280;">Permisos</small><div id="entidadPermisos"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section id="solicitar" class="content-section active">
+                <h2>Solicitud de Acceso a Datos</h2>
+                
+                <form id="solicitudForm" class="form-solicitud">
+                    <div class="form-group">
+                        <label for="dniCiudadano">
+                            <i class="fas fa-id-card"></i>
+                            DNI del Ciudadano
+                        </label>
+                        <input type="text" id="dniCiudadano" maxlength="8" required 
+                               placeholder="12345678" list="ciudadanosList">
+                        <datalist id="ciudadanosList"></datalist>
+                    </div>
+                    
+                    <div id="ciudadanoResumen" class="kpi-row" style="display:none;">
+                        <div class="kpi-item"><small>Nombre</small><div id="resNombre"></div></div>
+                        <div class="kpi-item"><small>DNI</small><div id="resDni"></div></div>
+                        <div class="kpi-item"><small>Dirección</small><div id="resDireccion"></div></div>
+                        <div class="kpi-item"><small>Teléfono</small><div id="resTelefono"></div></div>
+                        <div class="kpi-item"><small>Email</small><div id="resEmail"></div></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>
+                            <i class="fas fa-database"></i>
+                            Tipos de Datos Requeridos
+                        </label>
+                        <div class="checkbox-group" id="tiposDatoGroup"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="finalidad">
+                            <i class="fas fa-bullseye"></i>
+                            Finalidad Específica
+                        </label>
+                        <input type="text" id="finalidad" required 
+                               placeholder="Ej: Apertura de cuenta bancaria">
+                        <small>Mínimo 10 caracteres</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="justificacion">
+                            <i class="fas fa-file-alt"></i>
+                            Justificación Detallada
+                        </label>
+                        <textarea id="justificacion" rows="4" required 
+                                  placeholder="Explique detalladamente por qué necesita acceder a estos datos"></textarea>
+                        <small>Mínimo 20 caracteres</small>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-paper-plane"></i>
+                        Enviar Solicitud
+                    </button>
+                </form>
+                
+                <div id="resultadoSolicitud" class="resultado-solicitud" style="display: none;"></div>
+            </section>
+            
+            <section id="historial" class="content-section">
+                <h2>Historial de Solicitudes</h2>
+                
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha/Hora</th>
+                                <th>DNI Ciudadano</th>
+                                <th>Tipos de Dato</th>
+                                <th>Finalidad</th>
+                                <th>Estado</th>
+                                <th>Hash</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historialTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <script src="js/api.js"></script>
+    <script>
+        const TIPOS_DATO = ['nombre', 'dni', 'direccion', 'telefono', 'email'];
+        
+        async function cargarCiudadanos() {
+            try {
+                const ciudadanos = await apiRequest('/api/ciudadanos');
+                const dl = document.getElementById('ciudadanosList');
+                dl.innerHTML = ciudadanos.map(c => `<option value="${c.dni}">${c.nombre} - ${c.dni}</option>`).join('');
+            } catch (e) {
+                console.warn('No se pudieron cargar ciudadanos para autocompletar');
+            }
+        }
+        
+        async function cargarCiudadanoResumen(dni) {
+            if (!dni || dni.length < 8) {
+                document.getElementById('ciudadanoResumen').style.display = 'none';
+                return;
+            }
+            try {
+                const c = await apiRequest(`/api/ciudadanos/${dni}`);
+                document.getElementById('resNombre').textContent = c.nombre || '';
+                document.getElementById('resDni').textContent = c.dni || '';
+                document.getElementById('resDireccion').textContent = c.direccion || '';
+                document.getElementById('resTelefono').textContent = c.telefono || '';
+                document.getElementById('resEmail').textContent = c.email || '';
+                document.getElementById('ciudadanoResumen').style.display = 'grid';
+            } catch (e) {
+                document.getElementById('ciudadanoResumen').style.display = 'none';
+            }
+        }
+        
+        function inicializarFormulario() {
+            const container = document.getElementById('tiposDatoGroup');
+            container.innerHTML = TIPOS_DATO.map(tipo => `
+                <label class="checkbox-label">
+                    <input type="checkbox" name="tiposDato" value="${tipo}">
+                    <span>${tipo.charAt(0).toUpperCase() + tipo.slice(1)}</span>
+                </label>
+            `).join('');
+        }
+        
+        document.getElementById('dniCiudadano').addEventListener('change', (e) => cargarCiudadanoResumen(e.target.value));
+        document.getElementById('dniCiudadano').addEventListener('keyup', (e) => { if (e.target.value.length === 8) cargarCiudadanoResumen(e.target.value); });
+        
+        document.getElementById('solicitudForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const checkboxes = document.querySelectorAll('input[name="tiposDato"]:checked');
+            const tiposDato = Array.from(checkboxes).map(cb => cb.value);
+            
+            if (tiposDato.length === 0) {
+                mostrarResultado('Debe seleccionar al menos un tipo de dato', 'error');
+                return;
+            }
+            
+            const datos = {
+                dni_ciudadano: document.getElementById('dniCiudadano').value,
+                tipos_dato: tiposDato,
+                finalidad: document.getElementById('finalidad').value,
+                justificacion: document.getElementById('justificacion').value
+            };
+            
+            try {
+                const resultado = await apiRequest('/api/entidad/solicitar-acceso', 'POST', datos);
+                
+                if (resultado.success) {
+                    mostrarResultado(
+                        `Solicitud ${resultado.estado}. ${resultado.mensaje}<br>
+                        Hash: ${resultado.hash}
+                        ${resultado.sospechoso ? '<br><strong>⚠️ Marcado como acceso sospechoso</strong>' : ''}`,
+                        resultado.estado === 'aprobado' ? 'success' : 'warning'
+                    );
+                    document.getElementById('solicitudForm').reset();
+                    cargarHistorial();
+                }
+            } catch (error) {
+                mostrarResultado(error.message || 'Error procesando solicitud', 'error');
+            }
+        });
+        
+        function mostrarResultado(mensaje, tipo) {
+            const div = document.getElementById('resultadoSolicitud');
+            div.innerHTML = `<div class="alert alert-${tipo}">${mensaje}</div>`;
+            div.style.display = 'block';
+            
+            setTimeout(() => {
+                div.style.display = 'none';
+            }, 8000);
+        }
+        
+        async function cargarHistorial() {
+            try {
+                const historial = await apiRequest('/api/entidad/historial');
+                const tbody = document.getElementById('historialTable');
+                
+                tbody.innerHTML = historial.map(t => `
+                    <tr>
+                        <td>${formatDate(t.fecha_hora)}</td>
+                        <td>${t.ciudadano_dni}</td>
+                        <td>${t.tipo_dato}</td>
+                        <td>${t.finalidad}</td>
+                        <td><span class="badge badge-${t.estado}">${t.estado}</span></td>
+                        <td class="hash-cell" title="${t.hash}">${t.hash.substring(0, 8)}...</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error cargando historial:', error);
+            }
+        }
+        
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleString('es-PE', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+                document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+                
+                this.classList.add('active');
+                const section = this.dataset.section;
+                document.getElementById(section).classList.add('active');
+                
+                if (section === 'historial') cargarHistorial();
+            });
+        });
+        
+        const usuario = JSON.parse(localStorage.getItem('usuario'));
+        if (!usuario || usuario.rol !== 'entidad') {
+            window.location.href = 'index.html';
+        } else {
+            document.getElementById('userName').textContent = usuario.nombre;
+            inicializarFormulario();
+            cargarCiudadanos();
+            cargarPerfilEntidad();
+        }
+
+        async function cargarPerfilEntidad() {
+            try {
+                const perf = await apiRequest('/api/entidad/perfil');
+                document.getElementById('entidadNombre').textContent = perf.nombre || '';
+                document.getElementById('entidadEmail').textContent = perf.email || '';
+                document.getElementById('entidadPermisos').textContent = (perf.permisos || []).join(', ');
+            } catch (e) {
+                console.error('Error cargando perfil de entidad:', e);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,348 @@
+<!-- ciudadano.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Ciudadano - BTIC-RENIEC</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-shield-alt"></i>
+            <span>BTIC-RENIEC</span>
+        </div>
+        <div class="nav-user">
+            <span id="userName"></span>
+            <button onclick="logout()" class="btn-logout">
+                <i class="fas fa-sign-out-alt"></i>
+                Salir
+            </button>
+        </div>
+    </nav>
+    
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <ul class="menu">
+                <li class="menu-item" data-section="perfil">
+                    <i class="fas fa-user-circle"></i>
+                    <span>Mi Perfil</span>
+                </li>
+                <li class="menu-item active" data-section="dashboard">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Dashboard</span>
+                </li>
+                <li class="menu-item" data-section="historial">
+                    <i class="fas fa-history"></i>
+                    <span>Historial</span>
+                </li>
+                <li class="menu-item" data-section="permisos">
+                    <i class="fas fa-user-shield"></i>
+                    <span>Permisos</span>
+                </li>
+            </ul>
+        </aside>
+        
+        <main class="main-content">
+            <section id="perfil" class="content-section">
+                <h2>Mi Perfil</h2>
+                <div class="card" style="display:flex; gap:1.25rem; align-items:center; padding:1.25rem;">
+                    <div style="width:96px; height:96px; border-radius:50%; background:#e5e7eb; display:flex; align-items:center; justify-content:center; font-size:2.25rem; color:#1f2937;">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="margin-bottom:0.5rem;">
+                            <strong id="perfilNombre" style="font-size:1.25rem;"></strong>
+                        </div>
+                        <div class="grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem;">
+                            <div><small style="color:#6b7280;">DNI</small><div id="perfilDni"></div></div>
+                            <div><small style="color:#6b7280;">Correo</small><div id="perfilEmail"></div></div>
+                            <div><small style="color:#6b7280;">Teléfono</small><div id="perfilTelefono"></div></div>
+                            <div style="grid-column:1/-1;"><small style="color:#6b7280;">Dirección</small><div id="perfilDireccion"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section id="dashboard" class="content-section active">
+                <h2>Mi Dashboard de Datos Personales</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-eye"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalAccesos">0</h3>
+                            <p>Accesos (últimos 30 días)</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-building"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalEntidades">0</h3>
+                            <p>Entidades Diferentes</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card alert">
+                        <div class="stat-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="accesosSospechosos">0</h3>
+                            <p>Accesos Sospechosos</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3>Accesos por Entidad</h3>
+                    <canvas id="chartAccesos"></canvas>
+                </div>
+                
+                <div class="recent-accesses">
+                    <h3>Accesos Recientes</h3>
+                    <div id="accesosRecientes"></div>
+                </div>
+            </section>
+            
+            <section id="historial" class="content-section">
+                <h2>Historial Completo de Accesos</h2>
+                
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha/Hora</th>
+                                <th>Entidad</th>
+                                <th>Tipo de Dato</th>
+                                <th>Finalidad</th>
+                                <th>Estado</th>
+                                <th>Hash</th>
+                                <th>Retención</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historialTable"></tbody>
+                    </table>
+                </div>
+            </section>
+            
+            <section id="permisos" class="content-section">
+                <h2>Gestión de Permisos</h2>
+                
+                <div class="permisos-container" id="permisosContainer"></div>
+            </section>
+        </main>
+    </div>
+    
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script>
+        let dashboardData = null;
+        
+        async function cargarDashboard() {
+            try {
+                dashboardData = await apiRequest('/api/ciudadano/dashboard');
+                
+                document.getElementById('totalAccesos').textContent = dashboardData.total_accesos;
+                document.getElementById('totalEntidades').textContent = Object.keys(dashboardData.accesos_por_entidad).length;
+                
+                const sospechosos = dashboardData.accesos_recientes.filter(a => a.sospechoso).length;
+                document.getElementById('accesosSospechosos').textContent = sospechosos;
+                
+                renderAccesosRecientes(dashboardData.accesos_recientes);
+                renderChart(dashboardData.accesos_por_entidad);
+            } catch (error) {
+                console.error('Error cargando dashboard:', error);
+            }
+        }
+        
+        function renderAccesosRecientes(accesos) {
+            const container = document.getElementById('accesosRecientes');
+            
+            if (accesos.length === 0) {
+                container.innerHTML = '<p class="no-data">No hay accesos recientes</p>';
+                return;
+            }
+            
+            container.innerHTML = accesos.map(acceso => `
+                <div class="access-card ${acceso.sospechoso ? 'suspicious' : ''}">
+                    <div class="access-header">
+                        <strong>${acceso.entidad}</strong>
+                        <span class="badge badge-${acceso.estado}">${acceso.estado}</span>
+                    </div>
+                    <p class="access-date">${formatDate(acceso.fecha_hora)}</p>
+                    <p><strong>Datos:</strong> ${acceso.tipo_dato}</p>
+                    <p><strong>Finalidad:</strong> ${acceso.finalidad}</p>
+                    ${acceso.sospechoso ? '<p class="warning"><i class="fas fa-exclamation-triangle"></i> Acceso marcado como sospechoso</p>' : ''}
+                </div>
+            `).join('');
+        }
+        
+        async function cargarHistorial() {
+            try {
+                const historial = await apiRequest('/api/ciudadano/historial');
+                const tbody = document.getElementById('historialTable');
+                
+                tbody.innerHTML = historial.map(t => `
+                    <tr class="${t.sospechoso ? 'suspicious-row' : ''}">
+                        <td>${formatDate(t.fecha_hora)}</td>
+                        <td>${t.entidad}</td>
+                        <td>${t.tipo_dato}</td>
+                        <td>${t.finalidad}</td>
+                        <td><span class="badge badge-${t.estado}">${t.estado}</span></td>
+                        <td class="hash-cell" title="${t.hash}">${t.hash.substring(0, 8)}...</td>
+                        <td>${calcularDiasRestantes(t.fecha_expiracion)}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error cargando historial:', error);
+            }
+        }
+        
+        async function cargarPermisos() {
+            try {
+                const [consentimientos, entidades] = await Promise.all([
+                    apiRequest('/api/ciudadano/consentimientos'),
+                    apiRequest('/api/entidades')
+                ]);
+                
+                const container = document.getElementById('permisosContainer');
+                
+                container.innerHTML = entidades.map(entidad => {
+                    const consentimiento = consentimientos.find(c => c.entidad_id === entidad.id);
+                    const activo = consentimiento ? consentimiento.activo : false;
+                    const permitidos = consentimiento ? consentimiento.tipos_dato_permitidos : [];
+                    
+                    return `
+                        <div class="permiso-card">
+                            <div class="permiso-header">
+                                <h3>${entidad.nombre}</h3>
+                                <label class="switch">
+                                    <input type="checkbox" ${activo ? 'checked' : ''} 
+                                           onchange="toggleConsentimiento(${entidad.id}, this.checked)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="permiso-body">
+                                <p><strong>Permisos de la entidad:</strong></p>
+                                <div class="permisos-list">
+                                    ${entidad.permisos.map(p => `
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" value="${p}" 
+                                                   ${permitidos.includes(p) ? 'checked' : ''}
+                                                   ${!activo ? 'disabled' : ''}
+                                                   onchange="actualizarPermisos(${entidad.id})">
+                                            <span>${p}</span>
+                                        </label>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error cargando permisos:', error);
+            }
+        }
+        
+        async function cargarPerfil() {
+            try {
+                const perfil = await apiRequest('/api/ciudadano/perfil');
+                document.getElementById('perfilNombre').textContent = perfil.nombre || '';
+                document.getElementById('perfilDni').textContent = perfil.dni || '';
+                document.getElementById('perfilEmail').textContent = perfil.email || '';
+                document.getElementById('perfilTelefono').textContent = perfil.telefono || '';
+                document.getElementById('perfilDireccion').textContent = perfil.direccion || '';
+            } catch (e) {
+                console.error('Error cargando perfil:', e);
+            }
+        }
+        
+        async function toggleConsentimiento(entidadId, activo) {
+            try {
+                await apiRequest('/api/ciudadano/consentimiento', 'POST', {
+                    entidad_id: entidadId,
+                    activo: activo,
+                    tipos_dato_permitidos: []
+                });
+                cargarPermisos();
+            } catch (error) {
+                console.error('Error actualizando consentimiento:', error);
+            }
+        }
+        
+        async function actualizarPermisos(entidadId) {
+            const card = event.target.closest('.permiso-card');
+            const checkboxes = card.querySelectorAll('input[type="checkbox"]:not(.switch input)');
+            const seleccionados = Array.from(checkboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+            
+            try {
+                await apiRequest('/api/ciudadano/consentimiento', 'POST', {
+                    entidad_id: entidadId,
+                    activo: true,
+                    tipos_dato_permitidos: seleccionados
+                });
+            } catch (error) {
+                console.error('Error actualizando permisos:', error);
+            }
+        }
+        
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleString('es-PE', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        function calcularDiasRestantes(fechaExpiracion) {
+            if (!fechaExpiracion) return 'N/A';
+            
+            const expira = new Date(fechaExpiracion);
+            const ahora = new Date();
+            const diff = expira - ahora;
+            const dias = Math.floor(diff / (1000 * 60 * 60 * 24));
+            
+            if (dias < 0) return 'Expirado';
+            if (dias < 30) return `${dias} días`;
+            if (dias < 365) return `${Math.floor(dias / 30)} meses`;
+            return `${Math.floor(dias / 365)} años`;
+        }
+        
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+                document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+                
+                this.classList.add('active');
+                const section = this.dataset.section;
+                document.getElementById(section).classList.add('active');
+                
+                if (section === 'historial') cargarHistorial();
+                if (section === 'permisos') cargarPermisos();
+                if (section === 'perfil') cargarPerfil();
+            });
+        });
+        
+        const usuario = JSON.parse(localStorage.getItem('usuario'));
+        if (!usuario || usuario.rol !== 'ciudadano') {
+            window.location.href = 'index.html';
+        } else {
+            document.getElementById('userName').textContent = usuario.nombre;
+            cargarDashboard();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTIC-RENIEC - Inicio de Sesión</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="login-page">
+    <div class="login-container">
+        <button id="btnDocs" class="btn-secondary btn-docs" type="button">DOCUMENTACION</button>
+        <div class="login-header">
+            <i class="fas fa-shield-alt"></i>
+            <h1>BTIC-RENIEC</h1>
+            <p>Blockchain para Integridad y Confidencialidad</p>
+        </div>
+        <div class="login-layout">
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label for="email">
+                        <i class="fas fa-envelope"></i>
+                        Correo Electrónico
+                    </label>
+                    <input type="email" id="email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">
+                        <i class="fas fa-lock"></i>
+                        Contraseña
+                    </label>
+                    <input type="password" id="password" required>
+                </div>
+                
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Iniciar Sesión
+                </button>
+                
+                <div id="errorMessage" class="error-message" style="display: none;"></div>
+            </form>
+            
+            <aside class="login-aside">
+                <div class="demo-credentials">
+                    <h3>Credenciales de Prueba</h3>
+                    <div class="credential-group">
+                        <strong>Ciudadano:</strong>
+                        <p>juan.perez@mail.com / ciudadano123</p>
+                        <p>maria.garcia@mail.com / ciudadano123</p>
+                    </div>
+                    <div class="credential-group">
+                        <strong>Entidad:</strong>
+                        <p>bcp@entidad.com / entidad123</p>
+                        <p>sunat@entidad.com / entidad123</p>
+                    </div>
+                    <div class="credential-group">
+                        <strong>Auditor:</strong>
+                        <p>auditor@reniec.gob.pe / auditor123</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+    
+    <div id="docsModal" class="modal" aria-hidden="true">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="docsTitle">
+            <div class="modal-header">
+                <h2 id="docsTitle">Documentación</h2>
+                <span id="closeDocs" class="close" role="button" aria-label="Cerrar">&times;</span>
+            </div>
+            <div id="docsBody" style="max-height:60vh; overflow:auto; white-space:pre-wrap; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; line-height:1.5;"></div>
+        </div>
+    </div>
+    
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        const btnDocs = document.getElementById('btnDocs');
+        const docsModal = document.getElementById('docsModal');
+        const closeDocs = document.getElementById('closeDocs');
+        const docsBody = document.getElementById('docsBody');
+
+        async function openDocs() {
+            docsModal.style.display = 'block';
+            docsBody.textContent = 'Cargando documentación...';
+            try {
+                const res = await fetch('../README.md');
+                if (!res.ok) throw new Error('No se pudo cargar el README');
+                const text = await res.text();
+                docsBody.textContent = text;
+            } catch (e) {
+                docsBody.textContent = 'No se pudo cargar la documentación. Abre el archivo README.md en la raíz del proyecto.';
+            }
+        }
+
+        function closeDocsModal() {
+            docsModal.style.display = 'none';
+        }
+
+        btnDocs?.addEventListener('click', openDocs);
+        closeDocs?.addEventListener('click', closeDocsModal);
+        docsModal?.addEventListener('click', (e) => { if (e.target === docsModal) closeDocsModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDocsModal(); });
+    </script>
+</body>
+</html>
